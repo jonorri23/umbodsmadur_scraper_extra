@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="is">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Umboðsmaður Scraper Dashboard</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f23;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --accent-blue: #4361ee;
+            --accent-purple: #7209b7;
+            --accent-red: #e63946;
+            --text-primary: #ffffff;
+            --text-secondary: #a0aec0;
+            --border-color: #2d3748;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(67, 97, 238, 0.15);
+        }
+
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-card.alit .stat-value {
+            color: var(--accent-blue);
+        }
+
+        .stat-card.bref .stat-value {
+            color: var(--accent-purple);
+        }
+
+        .stat-card.total .stat-value {
+            color: var(--text-primary);
+        }
+
+        .year-breakdown {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .year-breakdown h3 {
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .last-updated {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        .danger-zone {
+            background: rgba(230, 57, 70, 0.1);
+            border: 1px solid rgba(230, 57, 70, 0.3);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .danger-zone h3 {
+            color: var(--accent-red);
+            margin-bottom: 0.75rem;
+        }
+
+        .danger-zone p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .btn-danger {
+            background: var(--accent-red);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn-danger:hover {
+            background: #c1121f;
+        }
+
+        .btn-danger:active {
+            transform: scale(0.98);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .error {
+            text-align: center;
+            padding: 2rem;
+            color: var(--accent-red);
+            background: rgba(230, 57, 70, 0.1);
+            border-radius: 12px;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .stat-value {
+                font-size: 2.2rem;
+            }
+
+            body {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Umboðsmaður Scraper</h1>
+            <p class="subtitle">Legal opinions & letters from the Icelandic Parliamentary Ombudsman</p>
+        </header>
+
+        <div id="content">
+            <div class="loading">Loading data...</div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://bvxgxpququhxrnrzcjcb.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ2eGd4cHF1cXVoeHJucnpjamNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4MjYyNzUsImV4cCI6MjA4NDQwMjI3NX0.3tIBAVfhBz2_ZiwRP5D_rcUKjibcKMrW9OkA_QBNzsM';
+
+        async function fetchStats() {
+            try {
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/cases?select=type,year,scraped_at`, {
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to fetch data');
+
+                const cases = await response.json();
+                renderDashboard(cases);
+            } catch (error) {
+                document.getElementById('content').innerHTML = `
+                    <div class="error">
+                        <p>Unable to load data. Make sure the Supabase project is set up correctly.</p>
+                        <p style="font-size: 0.85rem; margin-top: 0.5rem;">${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function renderDashboard(cases) {
+            const alitCount = cases.filter(c => c.type === 'Álit').length;
+            const brefCount = cases.filter(c => c.type === 'Bréf').length;
+            const total = cases.length;
+
+            // Group by year
+            const byYear = {};
+            cases.forEach(c => {
+                if (!byYear[c.year]) byYear[c.year] = { alit: 0, bref: 0 };
+                if (c.type === 'Álit') byYear[c.year].alit++;
+                else if (c.type === 'Bréf') byYear[c.year].bref++;
+            });
+
+            // Last update
+            const lastScraped = cases.length > 0
+                ? new Date(Math.max(...cases.map(c => new Date(c.scraped_at)))).toLocaleString('is-IS')
+                : 'Never';
+
+            const yearRows = Object.entries(byYear)
+                .sort((a, b) => b[0] - a[0])
+                .map(([year, counts]) => `
+                    <tr>
+                        <td>${year}</td>
+                        <td>${counts.alit}</td>
+                        <td>${counts.bref}</td>
+                        <td>${counts.alit + counts.bref}</td>
+                    </tr>
+                `).join('');
+
+            document.getElementById('content').innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-card alit">
+                        <div class="stat-value">${alitCount}</div>
+                        <div class="stat-label">Álit (Opinions)</div>
+                    </div>
+                    <div class="stat-card bref">
+                        <div class="stat-value">${brefCount}</div>
+                        <div class="stat-label">Bréf (Letters)</div>
+                    </div>
+                    <div class="stat-card total">
+                        <div class="stat-value">${total}</div>
+                        <div class="stat-label">Total Cases</div>
+                    </div>
+                </div>
+
+                <p class="last-updated">Last scraped: ${lastScraped}</p>
+
+                ${yearRows ? `
+                <div class="year-breakdown">
+                    <h3>By Year</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Álit</th>
+                                <th>Bréf</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${yearRows}
+                        </tbody>
+                    </table>
+                </div>
+                ` : ''}
+
+                <div class="danger-zone">
+                    <h3>⚠️ Full History Scrape</h3>
+                    <p>
+                        Scrape the complete archive from all years. This places significant load on 
+                        umbodsmadur.is and should only be used if you need the full historical dataset.
+                    </p>
+                    <button class="btn-danger" onclick="confirmFullScrape()">
+                        Scrape Full History
+                    </button>
+                </div>
+            `;
+        }
+
+        function confirmFullScrape() {
+            if (confirm('This will scrape ALL cases from umbodsmadur.is, which may take a long time and put heavy traffic on their servers.\n\nAre you sure you want to proceed?')) {
+                alert('To run the full scrape, execute:\n\npython scraper.py --full-history\n\nThis will run in your terminal.');
+            }
+        }
+
+        fetchStats();
+    </script>
+</body>
+
+</html>
