@@ -12,20 +12,29 @@ Web scraper with **Supabase storage** for the [Icelandic Parliamentary Ombudsman
 
 ## Quick Start
 
+## Quick Start
+
 ```bash
 # Create virtual environment
-python -m venv venv
+python3 -m venv venv
 source venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
 
-# Setup browser (first time only)
-crawl4ai-setup
-
 # Run scraper (2025-2026 only)
 python scraper.py
 ```
+
+## Running the Dashboard
+Since this version uses a frontend, you can serve it simply:
+```bash
+# From the frontend directory
+cd frontend
+python -m http.server 8000
+# Then open http://localhost:8000
+```
+(Note: The dashboard logic connects directly to Supabase via the anonymous key)
 
 ## Options
 

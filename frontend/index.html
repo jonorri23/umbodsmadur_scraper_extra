@@ -200,6 +200,100 @@
             border-radius: 12px;
         }
 
+        .search-box {
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            font-size: 1.1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            transition: all 0.2s;
+        }
+
+        #searchInput:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
+        }
+
+        .case-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .case-item {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .case-item:hover {
+            transform: translateX(4px);
+            border-color: var(--accent-blue);
+        }
+
+        .case-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .case-type {
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+
+        .case-type.álit {
+            background: rgba(67, 97, 238, 0.2);
+            color: #8198f8;
+        }
+
+        .case-type.bréf {
+            background: rgba(114, 9, 183, 0.2);
+            color: #b76eff;
+        }
+
+        .case-id {
+            color: var(--text-secondary);
+        }
+
+        .case-year {
+            margin-left: auto;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .case-item h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+
+        .case-item p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
         @media (max-width: 600px) {
             h1 {
                 font-size: 1.8rem;
@@ -226,15 +320,26 @@
         <div id="content">
             <div class="loading">Loading data...</div>
         </div>
+
+        <div class="danger-zone">
+            <h3>🗄️ Data Management</h3>
+            <p>To access cases older than those currently ingested (e.g., pre-2025), use the scraper tool manually or
+                click below (requires backend).</p>
+            <button class="btn-danger" onclick="confirmFullScrape()">Scrape Older Data</button>
+            <p class="small-text">Warning: This may take several minutes.</p>
+        </div>
     </div>
 
     <script>
         const SUPABASE_URL = 'https://bvxgxpququhxrnrzcjcb.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ2eGd4cHF1cXVoeHJucnpjamNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4MjYyNzUsImV4cCI6MjA4NDQwMjI3NX0.3tIBAVfhBz2_ZiwRP5D_rcUKjibcKMrW9OkA_QBNzsM';
 
+        const ESTIMATED_TOTAL = 11110; // Latest known ID
+
         async function fetchStats() {
             try {
-                const response = await fetch(`${SUPABASE_URL}/rest/v1/cases?select=type,year,scraped_at`, {
+                // Fetch all for client-side search (simple for < 1000 items)
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/cases?select=*&order=year.desc`, {
                     headers: {
                         'apikey': SUPABASE_ANON_KEY,
                         'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
@@ -244,11 +349,12 @@
                 if (!response.ok) throw new Error('Failed to fetch data');
 
                 const cases = await response.json();
+                window.allCases = cases; // Store for search
                 renderDashboard(cases);
             } catch (error) {
                 document.getElementById('content').innerHTML = `
                     <div class="error">
-                        <p>Unable to load data. Make sure the Supabase project is set up correctly.</p>
+                        <p>Unable to load data.</p>
                         <p style="font-size: 0.85rem; margin-top: 0.5rem;">${error.message}</p>
                     </div>
                 `;
@@ -259,32 +365,20 @@
             const alitCount = cases.filter(c => c.type === 'Álit').length;
             const brefCount = cases.filter(c => c.type === 'Bréf').length;
             const total = cases.length;
-
-            // Group by year
-            const byYear = {};
-            cases.forEach(c => {
-                if (!byYear[c.year]) byYear[c.year] = { alit: 0, bref: 0 };
-                if (c.type === 'Álit') byYear[c.year].alit++;
-                else if (c.type === 'Bréf') byYear[c.year].bref++;
-            });
+            // Assuming ~500 cases in 2025? No, let's use recent ID gap.
+            // Actually, we are scraping 2025-2026. The IDs range from ~11110 down to ~10800 probably.
+            // Let's just show raw counts.
 
             // Last update
             const lastScraped = cases.length > 0
                 ? new Date(Math.max(...cases.map(c => new Date(c.scraped_at)))).toLocaleString('is-IS')
                 : 'Never';
 
-            const yearRows = Object.entries(byYear)
-                .sort((a, b) => b[0] - a[0])
-                .map(([year, counts]) => `
-                    <tr>
-                        <td>${year}</td>
-                        <td>${counts.alit}</td>
-                        <td>${counts.bref}</td>
-                        <td>${counts.alit + counts.bref}</td>
-                    </tr>
-                `).join('');
-
             document.getElementById('content').innerHTML = `
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Search opinions (titles, content, abstract)..." oninput="filterCases()">
+                </div>
+
                 <div class="stats-grid">
                     <div class="stat-card alit">
                         <div class="stat-value">${alitCount}</div>
@@ -296,41 +390,50 @@
                     </div>
                     <div class="stat-card total">
                         <div class="stat-value">${total}</div>
-                        <div class="stat-label">Total Cases</div>
+                        <div class="stat-label">Ingested (2025-26)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" style="color: #4cd964">~${ESTIMATED_TOTAL}</div>
+                        <div class="stat-label">Total in Archive (Est)</div>
                     </div>
                 </div>
 
                 <p class="last-updated">Last scraped: ${lastScraped}</p>
 
-                ${yearRows ? `
-                <div class="year-breakdown">
-                    <h3>By Year</h3>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Year</th>
-                                <th>Álit</th>
-                                <th>Bréf</th>
-                                <th>Total</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${yearRows}
-                        </tbody>
-                    </table>
-                </div>
-                ` : ''}
+                <div id="resultsArea"></div>
+            `;
 
-                <div class="danger-zone">
-                    <h3>⚠️ Full History Scrape</h3>
-                    <p>
-                        Scrape the complete archive from all years. This places significant load on 
-                        umbodsmadur.is and should only be used if you need the full historical dataset.
-                    </p>
-                    <button class="btn-danger" onclick="confirmFullScrape()">
-                        Scrape Full History
-                    </button>
+            filterCases(); // Initial render of list
+        }
+
+        function filterCases() {
+            const query = document.getElementById('searchInput')?.value.toLowerCase() || '';
+            const results = window.allCases.filter(c =>
+                c.title.toLowerCase().includes(query) ||
+                c.abstract.toLowerCase().includes(query) ||
+                (c.full_text && c.full_text.toLowerCase().includes(query))
+            );
+
+            const resultsHtml = results.slice(0, 10).map(c => `
+                <div class="case-item" onclick="window.open('${c.original_url}', '_blank')">
+                    <div class="case-header">
+                        <span class="case-type ${c.type.toLowerCase()}">${c.type}</span>
+                        <span class="case-id">${c.case_number}</span>
+                        <span class="case-year">${c.year}</span>
+                    </div>
+                    <h3>${c.title}</h3>
+                    <p>${c.abstract || 'No abstract available.'}</p>
                 </div>
+            `).join('');
+
+            const countText = query ? `${results.length} found` : `Recent Cases (${results.length})`;
+
+            document.getElementById('resultsArea').innerHTML = `
+                <h3 style="margin-bottom: 1rem; color: var(--text-secondary);">${countText}</h3>
+                <div class="case-list">
+                    ${resultsHtml}
+                </div>
+                ${results.length > 10 ? '<p style="text-align:center; color: var(--text-secondary); margin-top:1rem;">Showing top 10 results</p>' : ''}
             `;
         }
 
